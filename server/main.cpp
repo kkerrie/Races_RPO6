@@ -182,3 +182,52 @@ else if (msg.find("\"press\"") != std::string::npos) {
     }
 }
 
+
+// Задание #7. 
+// Серверная обработка команд (фрагмент handleClient):
+const auto pos = msg.find("\"difficulty\":");
+if (pos != std::string::npos && pos + 13 < msg.size()) {
+    int diff = msg[pos + 13] - '0';
+    if (diff < 1 || diff > 4) continue;
+    if (msg.find("\"start\"") != std::string::npos) {
+        resetGame(diff);
+    } else {
+        std::lock_guard<std::mutex> lock(game.mtx);
+        if (game.running) {
+            double ratio = game.bot.speed / game.bot.maxSpeed;
+            setDifficulty(diff);
+            game.bot.speed = ratio * game.bot.maxSpeed;
+        }
+    }
+} else if (msg.find("\"press\"") != std::string::npos) {
+    std::lock_guard<std::mutex> lock(game.mtx);
+    if (game.running) {
+        if (game.marker >= 8 && game.marker <= 12) {
+            game.player.speed = game.player.maxSpeed * 1.3;
+        } else if (game.marker >= 6 && game.marker <= 14) {
+            game.player.speed = game.player.maxSpeed * 0.8;
+        } else {
+            game.player.speed = game.player.maxSpeed * 0.2;
+        }
+    }
+}
+
+
+// Задание #8. 
+
+// Формирование состояния на сервере (фрагмент gameLoop):
+std::ostringstream json;
+json << "{\"type\":\"state\"," 
+     << "\"playerPos\":" << game.player.pos << ","
+     << "\"botPos\":" << game.bot.pos << ","
+     << "\"marker\":" << game.marker << ","
+     << "\"difficulty\":" << game.difficulty << ","
+     << "\"running\":" << (game.running ? "true" : "false") << ","
+     << "\"winner\":\"" << (game.player.pos >= game.bot.pos ? "player" : "bot") << "\"}";
+
+std::string msg = json.str();
+std::lock_guard<std::mutex> cLock(clientsMtx);
+for (SOCKET c : clients) {
+    sendWebSocket(c, msg);
+}
+
