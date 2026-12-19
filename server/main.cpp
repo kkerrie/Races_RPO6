@@ -120,3 +120,65 @@ void sendWebSocket(SOCKET client, const std::string& msg) {
     frame.insert(frame.end(), msg.begin(), msg.end());
     send(client, (char*)frame.data(), frame.size(), 0);
 }
+
+
+// Задание #4. 
+void setDifficulty(int level) {
+    game.difficulty = level;
+    switch (level) {
+        case 1: game.bot.maxSpeed = 1.8; game.bot.accuracy = 0.40; game.bot.name = "BOT [Easy]"; break;
+        case 2: game.bot.maxSpeed = 2.8; game.bot.accuracy = 0.65; game.bot.name = "BOT [Medium]"; break;
+        case 3: game.bot.maxSpeed = 3.8; game.bot.accuracy = 0.85; game.bot.name = "BOT [Hard]"; break;
+        case 4: game.bot.maxSpeed = 4.8; game.bot.accuracy = 0.98; game.bot.name = "BOT [Insane]"; break;
+    }
+}
+
+
+// Задание #5. 
+
+void gameLoop() {
+    std::mt19937 rng(std::random_device{}());
+    std::uniform_real_distribution<> dist(0.0, 1.0);
+
+    while (true) {
+        {
+            std::lock_guard<std::mutex> lock(game.mtx);
+            if (game.running) {
+                game.marker += game.markerDir * 0.4;
+                if (game.marker >= 20) { game.marker = 20; game.markerDir = -1; }
+                if (game.marker <= 0)  { game.marker = 0;  game.markerDir = 1; }
+
+                if (dist(rng) < game.bot.accuracy * 0.05) {
+                    game.bot.speed = game.bot.maxSpeed * 1.1;
+                }
+
+                game.player.pos += game.player.speed;
+                game.bot.pos += game.bot.speed;
+                game.player.speed *= 0.97;
+                game.bot.speed *= 0.97;
+
+                if (game.player.pos >= FINISH || game.bot.pos >= FINISH) {
+                    game.running = false;
+                }
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    }
+}
+
+
+// Задание #6. 
+
+else if (msg.find("\"press\"") != std::string::npos) {
+    std::lock_guard<std::mutex> lock(game.mtx);
+    if (game.running) {
+        if (game.marker >= 8 && game.marker <= 12) {
+            game.player.speed = game.player.maxSpeed * 1.3;
+        } else if (game.marker >= 6 && game.marker <= 14) {
+            game.player.speed = game.player.maxSpeed * 0.8;
+        } else {
+            game.player.speed = game.player.maxSpeed * 0.2;
+        }
+    }
+}
+
