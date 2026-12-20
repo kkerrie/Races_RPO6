@@ -230,4 +230,3 @@ std::lock_guard<std::mutex> cLock(clientsMtx);
 for (SOCKET c : clients) {
     sendWebSocket(c, msg);
 }
-
